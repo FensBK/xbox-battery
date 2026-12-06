@@ -1,0 +1,2 @@
+{ "name": "Xbox Battery", "author": "FensBK", "flags": ["root"], "api_version": 1,
+  "publish": { "tags": [], "description": "Native Steam battery icon, power off and cable pairing for Xbox controllers on the xone dongle", "image": "" } }
