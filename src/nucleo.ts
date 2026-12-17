@@ -9,17 +9,26 @@ const FALSO = 1000;
 // No cabo o controle nao informa o nivel: o xone publica "Unknown" + "Not charging".
 export const noCabo = (b: Bateria) => b.nivel === "Unknown" && b.estado === "Not charging";
 
+// The header's controller icon: old builds name its CSS class, new ones are recognized by the fields it reads.
+const ehIcone = (src: string) =>
+  src.includes("ControllerBatteryImgContainer") ||
+  (src.includes("ucBatteryLevel") && src.includes("eControllerType") && src.includes("bWireless") && src.includes("bBluetooth"));
+
 export function instalarIcone(w: any) {
-  let req: any;
-  w.webpackChunksteamui.push([[Symbol("bateria-xbox")], {}, (r: any) => { req = r; }]);
-  let rt: any;
-  for (const id of Object.keys(req.m)) {
-    const src = String(req.m[id]);
-    if (!src.includes("DesktopBatteryRow") || !src.includes("ucBatteryLevel")) continue;
-    const alias = src.match(/\(0,([\w$]+)\.jsx\)\([\w$]+,\{details:/)?.[1];
-    if (!alias) continue;
-    const dep = src.match(new RegExp("[^\\w$.]" + alias.replace("$", "\\$") + "=[\\w$]+\\((\\d+)\\)"))?.[1];
-    if (dep) { rt = req(dep); break; }
+  // Steam now loads its UI as ES modules and Decky exposes the JSX runtime as SP_JSX.
+  // The old webpack lookup is kept as a fallback for older Steam clients.
+  let rt: any = typeof w.SP_JSX?.jsx === "function" ? w.SP_JSX : undefined;
+  if (!rt && typeof w.webpackChunksteamui?.push === "function") {
+    let req: any;
+    w.webpackChunksteamui.push([[Symbol("xbox-battery")], {}, (r: any) => { req = r; }]);
+    for (const id of Object.keys(req?.m ?? {})) {
+      const src = String(req.m[id]);
+      if (!src.includes("DesktopBatteryRow") || !src.includes("ucBatteryLevel")) continue;
+      const alias = src.match(/\(0,([\w$]+)\.jsx\)\([\w$]+,\{details:/)?.[1];
+      if (!alias) continue;
+      const dep = src.match(new RegExp("[^\\w$.]" + alias.replace("$", "\\$") + "=[\\w$]+\\((\\d+)\\)"))?.[1];
+      if (dep) { rt = req(dep); break; }
+    }
   }
   if (!rt?.jsx) throw new Error("steamChanged");
 
@@ -47,7 +56,7 @@ export function instalarIcone(w: any) {
   };
   const cria = (anterior: any) => function (this: any, type: any, props: any, key: any) {
     if (ativo && typeof type === "function" && props?.details) {
-      if (!eIcone.has(type)) eIcone.set(type, String(type).includes("ControllerBatteryImgContainer"));
+      if (!eIcone.has(type)) eIcone.set(type, ehIcone(String(type)));
       if (eIcone.get(type)) return anterior.call(this, envolve(type), props, key);
     }
     return anterior.apply(this, arguments as any);
